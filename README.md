@@ -19,7 +19,7 @@ NutPlayer は**サーバが無くてもオフラインで使えます**。この
 | 音源フォルダ | FLAC / MP3。フォルダ構成は自由（タグから読みます） |
 | HTTPS で外から届く入口 | NutPlayer は **https のサーバにだけ**繋ぎます。下の「外から繋ぐ」を参照 |
 
-## すぐ試す（サンプル音源）
+## すぐ試す（同梱のサンプル曲）
 
 ```bash
 git clone https://github.com/MixedNutsJP/NutStream-Server.git
@@ -30,13 +30,12 @@ cp .env.example .env
 `.env` の3項目を埋めます。
 
 ```bash
-MUSIC_DIR=./sample-music                 # まずはサンプルで試す
+MUSIC_DIR=./samples                      # まずは同梱のサンプル曲で試す
 POSTGRES_PASSWORD=<openssl rand -hex 24 の出力>
 JWT_SECRET=<openssl rand -hex 32 の出力>
 ```
 
 ```bash
-./scripts/make-sample-music.sh           # 架空の 2 アルバム・6 曲（正弦波）を作る
 docker compose up -d --build             # db → api（マイグレーション込み）→ nginx の順に上がる
 docker compose exec api python -m app.cli scan                  # 音源を読み込む
 docker compose exec api python -m app.cli account create alice \
@@ -44,7 +43,8 @@ docker compose exec api python -m app.cli account create alice \
 curl http://127.0.0.1:8080/health                               # → {"status":"ok",...}
 ```
 
-ここまでで `http://127.0.0.1:8080` にサーバが立っています。NutPlayer から繋ぐには、
+ここまでで `http://127.0.0.1:8080` にサーバが立ち、サンプル曲（[`samples/`](samples/README.md)・FLAC 24bit/48kHz 1 曲）が
+配信できる状態になっています。NutPlayer から繋ぐには、
 次の「外から繋ぐ」で HTTPS の入口を用意してください。
 
 自分の音源に切り替えるときは、`.env` の `MUSIC_DIR` を音源フォルダの絶対パスに変えて
@@ -175,5 +175,5 @@ python3.12 -m venv .venv
 依存しているライブラリ（FastAPI、SQLAlchemy、mutagen、Pillow など）と、Docker イメージに入る
 ffmpeg・PostgreSQL・nginx は、それぞれの提供元のライセンスのままで、本ライセンスは及びません。
 
-**楽曲は各自で用意してください。** このリポジトリに音源は含まれません
-（`scripts/make-sample-music.sh` が作るのは正弦波の試験用ファイルだけです）。
+**楽曲は各自で用意してください。** 同梱のサンプル曲（`samples/`）は試運転のためのもので、
+**ソフトウェアのライセンスは及びません**。扱いは [samples/README.md](samples/README.md) を見てください。
