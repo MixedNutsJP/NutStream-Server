@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>NutStream 管理コンソール</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>NutStream 管理コンソール</h1>
+    <div id="session" class="hidden">
+      <span id="whoami"></span>
+      <button id="logout" type="button">ログアウト</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ログイン -->
+    <section id="login-view">
+      <h2>ログイン</h2>
+      <p class="muted">管理権限（<code>music.admin</code>）を持つアカウントでログインしてください。</p>
+      <form id="login-form" autocomplete="off">
+        <label>ユーザ名 <input id="login-username" type="text" required /></label>
+        <label>パスワード <input id="login-password" type="password" required /></label>
+        <button type="submit">ログイン</button>
+      </form>
+    </section>
+
+    <!-- 管理 -->
+    <section id="admin-view" class="hidden">
+      <div class="toolbar">
+        <button id="reload" type="button">再読み込み</button>
+        <button id="rescan" type="button">ライブラリ再スキャン</button>
+      </div>
+
+      <h2>アカウント一覧</h2>
+      <table id="accounts">
+        <thead>
+          <tr><th>ID</th><th>ユーザ名</th><th>表示名</th><th>権限</th><th>状態</th><th>操作</th></tr>
+        </thead>
+        <tbody id="accounts-body"></tbody>
+      </table>
+
+      <h2>アカウント新規作成</h2>
+      <form id="create-form" autocomplete="off">
+        <label>ユーザ名 <input id="new-username" type="text" required /></label>
+        <label>パスワード <input id="new-password" type="password" minlength="8" required /></label>
+        <label>表示名（任意） <input id="new-display" type="text" /></label>
+        <label class="checkbox"><input id="new-admin" type="checkbox" /> 管理者権限（music.admin）を付与</label>
+        <button type="submit">作成</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+# NutStream Server — 一式（PostgreSQL + API + nginx）
+#
+#   client ──HTTPS──▶ (あなたの TLS 終端: Caddy / nginx / Cloudflare Tunnel など)
+#                        └─HTTP──▶ nginx :${HTTP_PORT} ──▶ api :8000 ──▶ db :5432
+#
+# 音声の実バイトは nginx が X-Accel-Redirect で送る（Range/206 はカーネル sendfile。Python はバイトに触れない）。
+# 設定値は .env から読む（.env.example をコピーして編集）。
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nutstream}
+      POSTGRES_USER: ${POSTGRES_USER:-nutstream}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env に POSTGRES_PASSWORD を設定してください}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      MUSIC_ROOT: /music
+      COVER_CACHE_DIR: /var/cache/nutstream/covers
+      VARIANT_CACHE_DIR: /var/cache/nutstream/variants
+      TZ: ${TZ:-UTC}
+    # 起動のたびにマイグレーションを当ててから API を上げる（適用済みなら何もしない）。
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.api.app:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*"
+    volumes:
+      - ${MUSIC_DIR:?.env に MUSIC_DIR（音源フォルダ）を設定してください}:/music:ro
+      - cache:/var/cache/nutstream              # ジャケット + 音質 variant
+      - ./logs:/app/logs                        # 日付別ログ（30日で自動削除）
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    environment:
+      TZ: ${TZ:-UTC}
+    ports:
+      # 公開用（API と音声配信）。前段の TLS 終端からここへ転送する。
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+      # 管理コンソール専用。既定はこのマシンからだけ。LAN から使うなら ADMIN_BIND に LAN 側 IP を入れる。
+      - "${ADMIN_BIND:-127.0.0.1}:${ADMIN_PORT:-8081}:81"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${MUSIC_DIR}:/music:ro                  # X-Accel の送出元（原音）
+      - cache:/var/cache/nutstream:ro           # X-Accel の送出元（音質 variant）
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  cache:
